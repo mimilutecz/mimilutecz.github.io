@@ -9,6 +9,7 @@
   --pismo-nadpis:Gilda,Georgia,serif;--pismo-text:"DM Sans",system-ui,sans-serif;
   --okraj:clamp(20px,5vw,72px);--mezera:clamp(64px,8vw,112px);
   --roh:16px;--roh-karta:28px;--ruzova-svetla:#f8efec;--salvej-svetla:#eef2ec;--pisek-svetly:#f4f0e9;
+  --doraz:cubic-bezier(.2,.8,.2,1);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:92px}
@@ -188,11 +189,6 @@ address b{display:block;font-weight:600}
 .pata-dole::before{content:"";position:absolute;top:0;left:var(--okraj);right:var(--okraj);height:1px;background:#a99c84}
 .pata-dole a{justify-self:end;padding:6px 0;text-decoration:none}
 
-dialog{border:0;padding:0;border-radius:var(--roh);max-width:min(94vw,680px);max-height:94vh;color:var(--text)}
-dialog::backdrop{background:rgb(61 51 40/.72)}
-dialog img{max-height:calc(94vh - 72px);width:auto;margin:auto}
-dialog div{display:flex;justify-content:space-between;align-items:center;gap:20px;padding:12px 20px}
-
 @media(max-width:1300px){
   address{grid-template-columns:1fr}
   .hlava{gap:10px}
@@ -247,7 +243,79 @@ dialog div{display:flex;justify-content:space-between;align-items:center;gap:20p
 }
 @media(prefers-reduced-transparency:reduce){.sklo{background:#fff}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-@media(prefers-reduced-motion:no-preference){
-  #kresba .nove{animation:dosednout .35s ease-out}
-  @keyframes dosednout{from{transform:translateY(-16px);opacity:0}}
+
+/* POHYB: platí jen s třídou .pohyb na <html>, kterou přidává web.js (ne při omezeném pohybu v systému) */
+/* 1. fotka vyletí z katalogu a zase se vrátí */
+#foto{border:0;padding:0;position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;border-radius:0;background:none;color:#fff;overflow:hidden;touch-action:pan-y pinch-zoom}
+#foto::backdrop{background:none}
+#foto[open]{display:grid;grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+#foto>div{display:block;padding:0}
+#foto .foto-pozadi{position:absolute;inset:0;background:rgb(61 51 40/.84)}
+#foto .foto-misto{position:relative;display:grid;place-items:center;place-content:center;min-height:0;padding:20px 20px 0}
+#foto img{max-width:none;max-height:none;margin:0;border-radius:var(--roh);will-change:transform}
+#foto .foto-popis{position:relative;display:flex;align-items:center;justify-content:center;gap:12px 24px;flex-wrap:wrap;padding:16px 20px 22px;text-align:center}
+#foto .foto-popis p{font:400 26px/1.2 var(--pismo-nadpis)}
+#foto .tlacitko{background:#fff;color:var(--akce-tmava);padding:12px 22px}
+#foto .tlacitko:hover{background:var(--salvej-svetla)}
+#foto .kulate{position:absolute;z-index:1;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:#fff;color:var(--akce);cursor:pointer}
+#foto .kulate:hover{background:var(--salvej)}
+#foto .kulate svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#foto .zavrit{top:20px;right:20px}
+#foto .predchozi{left:20px;top:calc(50% - 26px)}
+#foto .dalsi{right:20px;top:calc(50% - 26px)}
+#foto :focus-visible{outline-color:#fff;border-radius:28px}
+@media(max-width:800px){
+  #foto .foto-misto{padding:84px 12px 0}
+  #foto .predchozi,#foto .dalsi{top:20px}
+  #foto .predchozi{left:12px}
+  #foto .dalsi{left:72px;right:auto}
+  #foto .zavrit{right:12px}
 }
+
+/* 2. fotky a tlačítka reagují na dotyk */
+.pohyb .kus-foto img{transition:transform .7s var(--doraz)}
+.pohyb .tlacitko,.pohyb .rychle a,.pohyb .volby span,.pohyb address i{transition:background-color .2s,color .2s,border-color .2s,transform .2s var(--doraz)}
+.pohyb .tlacitko:active,.pohyb .rychle a:active,.pohyb .volby label:active span{transform:scale(.96)}
+@media(hover:hover){.pohyb .kus-foto:hover img{transform:scale(1.045)}}
+@media(max-width:1300px){.pohyb .hlava nav.otevrene{animation:rozbalit .28s var(--doraz)}}
+@keyframes rozbalit{from{opacity:0;transform:translateY(-10px)}}
+
+/* 3. klubíčko odvíjí přízi mezi kroky objednávky */
+.pribeh-prize{position:relative}
+.prize{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.prize path{fill:none;stroke:#dfb3a6;stroke-width:2.5;stroke-linecap:round}
+.prize circle{fill:#dfb3a6}
+.prize g path{stroke:#fff;stroke-opacity:.8;stroke-width:1.4}
+.pribeh-prize .kroky{position:relative}
+.pribeh-prize .kroky li::before{width:fit-content;padding-right:14px;background:#fff}
+@media(max-width:800px){.pribeh-prize .kroky li::before{align-self:start;padding:0 2px 6px 0;margin:0}}
+
+/* 4. úvodní fotka se po načtení usadí */
+/* kutálející se klubíčka nesmí stránku rozšířit do boku */
+.pohyb main{overflow-x:clip}
+.pohyb .uvod-foto{overflow:hidden}
+.pohyb .uvod-foto img{animation:usadit 1.8s var(--doraz)}
+@keyframes usadit{from{transform:scale(1.07)}}
+
+/* na mobilu zůstává kresba při vybírání na očích */
+@media(max-width:800px) and (min-height:560px){
+  .sestavit-vnitrek{display:block}
+  .nahled{display:contents}
+  .nahled svg{position:sticky;top:67px;z-index:5;width:calc(100% + 2*var(--okraj));max-width:none;height:206px;max-height:none;margin:0 calc(-1*var(--okraj));padding:10px 0 8px;background:var(--salvej)}
+  .nahled p{margin:4px 0 28px}
+  /* při psaní uvolní místo klávesnici */
+  .sestavit-vnitrek:has(textarea:focus,input[type=text]:focus) .nahled svg{position:static}
+}
+
+/* změněný řádek zprávy se podbarví */
+.zprava-obal{display:block;position:relative;margin-top:6px;background:#fff;border-radius:12px}
+.zprava-obal textarea{position:relative;margin:0;background:none}
+.zprava-stin{position:absolute;inset:0 auto 0 0;overflow:hidden;padding:12px 15px;font:400 17px/1.5 var(--pismo-text);color:transparent;white-space:pre-wrap;overflow-wrap:break-word;pointer-events:none}
+.zprava-stin div{min-height:1.5em;width:fit-content;margin-left:-6px;padding:0 6px;border-radius:6px}
+.zprava-stin .zmena{animation:podbarvit 1.8s ease-out}
+@keyframes podbarvit{0%,45%{background:#f0cfc4}}
+
+/* zvířátko na kresbě mrká a dá se na něj kliknout */
+#kresba>g:last-child{cursor:pointer}
+.pohyb #kresba>g:last-child circle[fill="#2b241c"]{transform-box:fill-box;transform-origin:center;animation:mrkat 4.5s infinite}
+@keyframes mrkat{0%,93%,100%{transform:none}96%{transform:scaleY(.1)}}
